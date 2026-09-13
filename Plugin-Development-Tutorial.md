@@ -27,6 +27,9 @@ Edit `HelloWorldPlugin.csproj`:
 
   <ItemGroup>
     <ProjectReference Include="..\NativePluginKit\NativePluginKit.csproj" />
+    <ProjectReference Include="..\NativePluginKit.SourceGenerators\NativePluginKit.SourceGenerators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
   </ItemGroup>
 </Project>
 ```
@@ -48,7 +51,6 @@ public partial class HelloWorldPlugin : Plugin
     public override string Name        => "HelloWorldPlugin";
     public override string Description => "A simple hello world plugin.";
     public override string Author      => "Your Name";
-
     public override Version RequiredApiVersion => new(1, 0, 0);
 
     protected override void OnStart()
@@ -56,10 +58,7 @@ public partial class HelloWorldPlugin : Plugin
         Log.PrintLog("Hello, World!");
     }
 
-    public override void OnStop()
-    {
-        // Clean up resources here.
-    }
+    public override void OnStop() { }
 }
 ```
 
@@ -73,17 +72,59 @@ public partial class HelloWorldPlugin : Plugin
 
 ```csharp
 Log.PrintLog("Something happened.");
+Log.PrintWarning("A warning.");
+Log.PrintError("An error.");
+Log.Debug("Debug information.");
 ```
 
-### Scene Switching
+### Scene switching
 
 ```csharp
-Transition.TransitionToScene("res://scenes/menu.tscn", fadeOut: true);
+NativePluginKit.Features.FMOD.Transition.TransitionToScene(
+    "res://scenes/menu.tscn", fadeOut: true);
+```
+
+### Enumerating cards
+
+```csharp
+using NativePluginKit.Features.Cards;
+
+for (int i = 0; i < Card.GetCardCount(); i++)
+{
+    string name = Card.GetCardNameAt(i);
+    Log.PrintLog($"{name} ({Card.GetCardTypeEnum(name)}) costs {Card.GetCost(name)}");
+}
+```
+
+### Enumerating entities
+
+```csharp
+using NativePluginKit.Features.Entities;
+using NativePluginKit.Features.Wrappers;
+
+foreach (EntityId id in Entity.GetAllEntityIds())
+{
+    if (!Entity.Contains(id)) continue;
+    Log.PrintLog($"{Entity.GetDisplayName(id)}: {Entity.GetCurrentHP(id)}/{Entity.GetMaxHP(id)}");
+}
+```
+
+### Subscribing to events
+
+```csharp
+using NativePluginKit.Events;
+using NativePluginKit.Features.Events;
+
+EventBus.On<EntityDamagedEvent>(EventType.EntityDamaged, OnEntityDamaged);
+
+private void OnEntityDamaged(EntityDamagedEvent e)
+{
+    var id = new EntityId(e.EntityId.Low, e.EntityId.High);
+    Log.PrintLog($"{Entity.GetDisplayName(id)} took {e.HpDamage} damage");
+}
 ```
 
 ### Accessing the Raw API Table
-
-If you need direct access to `HostApiTable`:
 
 ```csharp
 HostApiTable api = Api;
@@ -97,7 +138,7 @@ HostApiTable api = Api;
 dotnet publish -c Release -r win-x64
 ```
 
-Copy `bin/Release/net8.0/win-x64/publish/HelloWorldPlugin.dll` into the host's `plugins/` directory:
+Copy `bin/Release/net8.0/win-x64/publish/HelloWorldPlugin.dll` into the host's `<GameRoot>/plugins/` directory:
 
 ```
 <GameRoot>/
@@ -119,16 +160,17 @@ Hello, World!
 
 | Stage | Method | Description |
 | --- | --- | --- |
-| Load | *(source-generated `OnInit`)* | Called once when the plugin DLL is loaded. Registers metadata and creates the plugin instance. |
-| Start | `OnStart()` | Called immediately after `OnInit`, after `Api` is populated. |
-| Stop | `OnStop()` | Called by the host during unload. Release unmanaged resources here. |
+| Load | `__GeneratedModuleInit` | `[ModuleInitializer]` — registers metadata before `OnInit` |
+| Load | `__GeneratedOnInit` | Exported as `OnInit` — creates the instance and injects `Api` |
+| Start | `OnStart()` | Business initialization |
+| Stop | `OnStop()` | Release resources; host then frees the instance |
 
 ---
 
 ## 6. Best Practices
 
-- **Do not throw from `OnStart` / `OnStop`** — unhandled exceptions may cross the ABI boundary and crash the host.
-- **Keep the plugin DLL self-contained.** Only depend on `NativePluginKit` and the BCL.
-- **Match the host API version.** If the host reports `1.0`, declare `RequiredApiVersion => new Version(1, 0)`.
-- **Use `Log.PrintLog` for diagnostics** instead of `Console.WriteLine`, so logs appear in the host's output.
-- **Free unmanaged memory** allocated in `OnStart` before returning from `OnStop`.
+- **Never throw from `OnStart` / `OnStop`** — exceptions cannot cross the ABI boundary safely.
+- **Keep the plugin self-contained** — only depend on `NativePluginKit` and the BCL.
+- **Match the API version** — declare `RequiredApiVersion`.
+- **Use `Log.PrintLog`** — `Console.WriteLine` writes to the process stdout, which may not be visible in the client console.
+- **Free all unmanaged resources in `OnStop`** — including event subscriptions via `EventBus.Off<T>`.

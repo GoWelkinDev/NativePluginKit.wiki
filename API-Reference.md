@@ -1,22 +1,20 @@
 # API Reference
 
-The NativePluginKit API is organized into the following namespaces:
+NativePluginKit exposes the following namespaces:
 
-| Namespace | Types | Description |
-| --- | --- | --- |
-| [NativePluginKit.Features](API-Features) | 2 | Host-backed feature modules (`FMOD`, `Logger`). |
-| [NativePluginKit.Loader](API-Loader) | 1 | Plugin loading and management. |
-| [NativePluginKit.Loader.Constants](API-Loader-Constants) | 4 | Shared ABI constants and structures. |
-| [NativePluginKit.Loader.Plugins](API-Loader-Plugins) | 2 | Plugin base class and runtime context. |
-
-## File Naming Convention
-
-For reference, API pages are laid out as follows:
-
-| Symbol kind | Path pattern |
+| Namespace | Description |
 | --- | --- |
-| Root namespace | `{Namespace}.md` |
-| Child namespace | `{ParentPath}/{ChildName}.md` |
-| Type | `{NamespacePath}/{TypeName}.md` |
-| Nested type | `{NamespacePath}/{TypeName}/{NestedTypeName}.md` |
-| Member | `{NamespacePath}/{TypeName}/{MemberName}.md` |
+| [NativePluginKit.Features](API-Features) | Feature modules: `Log`, `Transition`, `Scene`, `Config`, `Timing`, `Story`, `Card`, `Entity`, `EventBus`, `Strings` |
+| [NativePluginKit.Events](API-Events) | Event types, event payloads, `EventDispatcher` (host-side) |
+| [NativePluginKit.Features.Wrappers](API-Wrappers) | `EntityId`, `ObjectIdNative`, strongly-typed enums |
+| [NativePluginKit.Loader](API-Loader) | `PluginLoader` |
+| [NativePluginKit.Loader.Constants](API-Loader-Constants) | `HostApiTable`, `HostApiBridgeBuilder`, `HostApiAttribute`, `PluginInfo` |
+| [NativePluginKit.Loader.Plugins](API-Loader-Plugins) | `Plugin`, `PluginContext` |
+
+## Key Conventions
+
+- **All API calls must be made on the main thread.**
+- **All strings are UTF-8.** Host allocates, plugin reads, plugin calls `Strings.Free` to release.
+- **All returned strings must be freed** — the generated API does this automatically.
+- **All event payloads are blittable structs** — no managed references.
+- **Enums use `int` in the raw ABI.** Strongly-typed accessors are provided by the `*.Manual.cs` extension classes.

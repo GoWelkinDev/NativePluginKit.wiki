@@ -5,10 +5,10 @@
 | Component | Minimum |
 | --- | --- |
 | .NET SDK | 8.0 |
-| OS (host) | Windows (x64) |
-| Runtime | .NET NativeAOT (plugin-side) |
+| Runtime | .NET NativeAOT (plugin side) |
+| Host OS | Windows / Linux / macOS |
 
-> Plugins are compiled with `PublishAot=true` and must export unmanaged entry points. The host must also be built with NativeAOT or contain the CLR if loading non-AOT plugins.
+> Plugins are compiled with `PublishAot=true` and export unmanaged entry points. Cross-platform plugins must be built separately for each target OS.
 
 ---
 
@@ -45,20 +45,39 @@ using NativePluginKit.Loader;
 using NativePluginKit.Loader.Constants;
 
 var api = HostApiBridgeBuilder.Create(
-    transition: (scenePathPtr, fadeOut) => { /* ... */ },
-    printLog:   (messagePtr)   => { /* ... */ }
+    freeString:             ptr => Marshal.FreeCoTaskMem(ptr),
+    transition:             (pathPtr, fadeOut) => { /* ... */ },
+    getCurrentScenePath:    () => IntPtr.Zero,
+    printLog:               ptr => { /* ... */ },
+    printWarning:           ptr => { /* ... */ },
+    printError:             ptr => { /* ... */ },
+    logDebug:               ptr => { /* ... */ },
+    getCharacterImagePath:  ptr => IntPtr.Zero,
+    getExecutableDirectory: () => IntPtr.Zero,
+    getPluginsDirectory:    () => IntPtr.Zero,
+    getTimeSinceStartup:    () => 0,
+    registerEvent:          (t, cb, ud) => true,
+    unregisterEvent:        (t, cb, ud) => true,
+    getCurrentTimelineName: () => IntPtr.Zero,
+    isBattle:               () => 0,
+    startTimeline:          (ptr, battle) => { },
+    endTimeline:            skip => { },
+    sendSignal:             ptr => { },
+    // Cards, Entity — see HostApiBridgeBuilder.Create full signature
+    /* ... */
 );
 
 var loader = new PluginLoader(
-    logAction: msg => Console.WriteLine(msg),
-    apiTable:  api,
-    apiVersion: new Version(1, 0, 0)
-);
+    logAction:  msg => Console.WriteLine(msg),
+    apiTable:   api,
+    apiVersion: new Version(1, 0, 0));
 
 loader.LoadPluginsFromDirectory(
-    Path.Combine(AppContext.BaseDirectory, "plugins")
-);
+    Path.Combine(AppContext.BaseDirectory, "plugins"));
 ```
+
+The `Create` method takes **70+ parameters**. In real projects you should keep all delegate instances in static readonly fields to prevent GC collection — `HostApiBridgeBuilder` already stores strong references internally, but the lambdas themselves must not be ephemeral.
+
 
 ---
 
@@ -68,19 +87,30 @@ loader.LoadPluginsFromDirectory(
 2. Add the following to the `.csproj`:
 
     ```xml
-    <PublishAot>true</PublishAot>
-    <NativeLib>Shared</NativeLib>
-    <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PropertyGroup>
+      <TargetFramework>net8.0</TargetFramework>
+      <Nullable>enable</Nullable>
+      <PublishAot>true</PublishAot>
+      <NativeLib>Shared</NativeLib>
+      <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
+      <RuntimeIdentifier>win-x64</RuntimeIdentifier>   <!-- or linux-x64 / osx-x64 -->
+      <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\NativePluginKit\NativePluginKit.csproj" />
+      <ProjectReference Include="..\NativePluginKit.SourceGenerators\NativePluginKit.SourceGenerators.csproj"
+                        OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+      <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
+    </ItemGroup>
     ```
 
-3. Reference `NativePluginKit` (see above).
-4. Add a class inheriting from `Plugin` (see the [tutorial](Plugin-Development-Tutorial)).
+    > `UnmanagedEntryPointsAssembly` is required so that `Plugin.GetPluginInfo` (declared in `NativePluginKit`) is exported from the plugin DLL.
 
-5. Build the plugin:
+3. Build:
 
     ```bash
     dotnet publish -c Release -r win-x64
     ```
 
-6. Copy the resulting `YourPlugin.dll` into the host's `plugins/` folder.
+4. Copy the output `YourPlugin.dll` into `<GameRoot>/plugins/`.

@@ -4,24 +4,27 @@
 
 Official **NativeAOT-compatible** client-side plugin system for the *Unknown: Site-0* game.
 
+**中文文档：** [首页](Home-zh)
+
 ---
 
 ## Overview
 
-NativePluginKit provides a lightweight plugin infrastructure that allows third-party developers to extend the game client at runtime. Plugins are compiled as native shared libraries (`.dll` on Windows) using **.NET NativeAOT**, and are dynamically loaded by the host via `LoadLibrary` / `GetProcAddress`.
+NativePluginKit provides a lightweight plugin infrastructure that lets third-party developers extend the game client at runtime. Plugins are compiled as native shared libraries (`.dll` on Windows, `.so` on Linux, `.dylib` on macOS) using **.NET NativeAOT**, and are dynamically loaded by the host via `LoadLibrary` / `dlopen`.
 
-The kit consists of two parts:
+The kit consists of three layers:
 
-- **Host side** — the game client embeds `PluginLoader` and exposes a set of host functions through `HostApiTable`.
-- **Plugin side** — third-party plugins inherit from `Plugin`, implement lifecycle methods, and call host APIs through the shared feature modules (`Log`, `Transition`, ...).
+- **Host** — the game client builds a `HostApiTable` and passes it to plugins through `PluginLoader`.
+- **Contract** — `NativePluginKit` defines `HostApiTable`, `HostApiBridgeBuilder`, the `Plugin` base class, event structures, and generated `Features.*` API classes.
+- **Plugin** — third-party libraries inherit from `Plugin`, implement lifecycle methods, and call host APIs through strongly-typed feature modules.
 
 ## Contents
 
 | Page | Description |
 | --- | --- |
-| [Installation](Installation) | How to add NativePluginKit to your project |
-| [Plugin Development Tutorial](Plugin-Development-Tutorial) | Step-by-step guide to writing your first plugin |
-| [API Reference](API-Reference) | Complete API documentation |
+| [Installation](Installation) | Add NativePluginKit to a project |
+| [Plugin Development Tutorial](Plugin-Development-Tutorial) | Write your first plugin |
+| [API Reference](API-Reference) | Full API documentation |
 
 ## License
 

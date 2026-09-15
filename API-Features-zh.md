@@ -33,19 +33,6 @@ public static class Log
 
 ---
 
-## `Features.FMOD.Transition`
-
-```csharp
-public static class Transition
-{
-    public static void TransitionToScene(string scenePath, bool fadeOut = true);
-}
-```
-
-请求切换场景。`scenePath` 使用 Godot 的 `res://` 约定。
-
----
-
 ## `Features.Scene.Scene`
 
 ```csharp
@@ -65,7 +52,6 @@ public static class Scene
 public static class Config
 {
     public static string GetCharacterImagePath(string imageName);
-    public static string GetExecutableDirectory();
     public static string GetPluginsDirectory();
 }
 ```
@@ -94,13 +80,10 @@ public static class Story
 {
     public static string GetCurrentTimelineName();
     public static bool   IsBattle();
-    public static void   StartTimeline(string name, bool battle);
-    public static void   EndTimeline(bool skipEnding = false);
-    public static void   SendSignal(string signalName);
 }
 ```
 
-剧情/时间线控制。
+剧情/时间线状态
 
 ---
 

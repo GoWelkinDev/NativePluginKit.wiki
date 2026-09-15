@@ -33,19 +33,6 @@ Routes log messages into the host's logging system.
 
 ---
 
-## `Features.FMOD.Transition`
-
-```csharp
-public static class Transition
-{
-    public static void TransitionToScene(string scenePath, bool fadeOut = true);
-}
-```
-
-Requests a scene change. `scenePath` uses Godot's `res://` convention.
-
----
-
 ## `Features.Scene.Scene`
 
 ```csharp
@@ -65,7 +52,6 @@ Returns the resource path of the current scene, or an empty string if none.
 public static class Config
 {
     public static string GetCharacterImagePath(string imageName);
-    public static string GetExecutableDirectory();
     public static string GetPluginsDirectory();
 }
 ```
@@ -94,13 +80,10 @@ public static class Story
 {
     public static string GetCurrentTimelineName();
     public static bool   IsBattle();
-    public static void   StartTimeline(string name, bool battle);
-    public static void   EndTimeline(bool skipEnding = false);
-    public static void   SendSignal(string signalName);
 }
 ```
 
-Timeline / narrative control.
+Timeline / narrative status.
 
 ---
 

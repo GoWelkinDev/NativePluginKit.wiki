@@ -17,7 +17,7 @@
 ### 方式一：NuGet
 
 ```xml
-<PackageReference Include="NativePluginKit" Version="1.0.0" />
+<PackageReference Include="NativePluginKit" Version="1.2.0" />
 ```
 
 ### 方式二：项目引用

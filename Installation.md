@@ -17,7 +17,7 @@
 ### Option 1 — NuGet
 
 ```xml
-<PackageReference Include="NativePluginKit" Version="1.0.0" />
+<PackageReference Include="NativePluginKit" Version="1.2.0" />
 ```
 
 ### Option 2 — Project Reference

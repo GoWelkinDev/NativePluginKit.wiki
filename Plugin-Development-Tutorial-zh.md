@@ -14,24 +14,56 @@ cd HelloWorldPlugin
 编辑 `HelloWorldPlugin.csproj`:
 
 ```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <PublishAot>true</PublishAot>
-    <NativeLib>Shared</NativeLib>
-    <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <InvariantGlobalization>true</InvariantGlobalization>
-  </PropertyGroup>
+    <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\NativePluginKit\NativePluginKit.csproj" />
-    <ProjectReference Include="..\NativePluginKit.SourceGenerators\NativePluginKit.SourceGenerators.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
-  </ItemGroup>
-</Project>
+      <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+
+        <PublishAot>true</PublishAot>
+        <PublishRelease>true</PublishRelease>
+        <PublishTrimmed>true</PublishTrimmed>
+        <TrimMode>full</TrimMode>
+
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <NativeLib>Shared</NativeLib>
+        <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
+        <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <IsPackable>false</IsPackable>
+      </PropertyGroup>
+
+      <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <ControlFlowGuard>Guard</ControlFlowGuard>
+        <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
+        <IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
+        <IlcScanReflection>false</IlcScanReflection>
+        <IlcDisableReflection>true</IlcDisableReflection>
+        <IlcTrimMetadata>true</IlcTrimMetadata>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+        <DebuggerSupport>false</DebuggerSupport>
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <StripSymbols>true</StripSymbols>
+        <StackTraceSupport>false</StackTraceSupport>
+        <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
+        <EventSourceSupport>false</EventSourceSupport>
+        <MetricsSupport>false</MetricsSupport>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <HotReloadEnabled>false</HotReloadEnabled>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+        <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+      </PropertyGroup>
+
+      <ItemGroup>
+        <PackageReference Include="NativePluginKit" Version="2.0.0" />
+        <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
+      </ItemGroup>
+
+    </Project>
 ```
 
 ---
@@ -51,7 +83,8 @@ public partial class HelloWorldPlugin : Plugin
     public override string Name        => "HelloWorldPlugin";
     public override string Description => "一个示例插件";
     public override string Author      => "你的名字";
-    public override Version RequiredApiVersion => new(1, 0, 0);
+    public override Version RequiredApiVersion => new(2, 0, 0);
+    public override Version Version => new(1, 0, 0);
 
     protected override void OnStart()
     {
@@ -75,13 +108,6 @@ Log.PrintLog("普通信息");
 Log.PrintWarning("警告信息");
 Log.PrintError("错误信息");
 Log.Debug("调试信息");
-```
-
-### 场景切换
-
-```csharp
-NativePluginKit.Features.FMOD.Transition.TransitionToScene(
-    "res://scenes/menu.tscn", fadeOut: true);
 ```
 
 ### 枚举卡牌
@@ -167,10 +193,9 @@ Loading plugin: HelloWorldPlugin v1.0.0.0 by 你的名字
 
 ---
 
-## 6. 最佳实践
+## 6. 注意事项
 
-- **不要从 `OnStart` / `OnStop` 抛出异常** —— 异常无法安全穿越 ABI 边界
-- **插件保持自包含** —— 只依赖 `NativePluginKit` 和 BCL
-- **匹配 API 版本** —— 通过 `RequiredApiVersion` 声明
-- **使用 `Log.PrintLog`** —— `Console.WriteLine` 输出到进程 stdout，客户端控制台可能看不到
-- **在 `OnStop` 中释放所有非托管资源** —— 包括通过 `EventBus.Off<T>` 取消事件订阅
+- 不要从 `OnStart` / `OnStop` 抛出异常，它们无法穿越 ABI 边界
+- 插件保持自包含，只依赖 `NativePluginKit` 和 BCL
+- 不要使用 `Console.WriteLine`, Godot 编辑器看不到日志
+- 在 `OnStop` 中释放所有非托管资源，包括通过 `EventBus.Off<T>` 取消事件订阅

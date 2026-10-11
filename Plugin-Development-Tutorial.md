@@ -14,24 +14,56 @@ cd HelloWorldPlugin
 Edit `HelloWorldPlugin.csproj`:
 
 ```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <PublishAot>true</PublishAot>
-    <NativeLib>Shared</NativeLib>
-    <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <InvariantGlobalization>true</InvariantGlobalization>
-  </PropertyGroup>
+    <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\NativePluginKit\NativePluginKit.csproj" />
-    <ProjectReference Include="..\NativePluginKit.SourceGenerators\NativePluginKit.SourceGenerators.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
-  </ItemGroup>
-</Project>
+      <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+
+        <PublishAot>true</PublishAot>
+        <PublishRelease>true</PublishRelease>
+        <PublishTrimmed>true</PublishTrimmed>
+        <TrimMode>full</TrimMode>
+
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <NativeLib>Shared</NativeLib>
+        <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
+        <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <IsPackable>false</IsPackable>
+      </PropertyGroup>
+
+      <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <ControlFlowGuard>Guard</ControlFlowGuard>
+        <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
+        <IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
+        <IlcScanReflection>false</IlcScanReflection>
+        <IlcDisableReflection>true</IlcDisableReflection>
+        <IlcTrimMetadata>true</IlcTrimMetadata>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+        <DebuggerSupport>false</DebuggerSupport>
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <StripSymbols>true</StripSymbols>
+        <StackTraceSupport>false</StackTraceSupport>
+        <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
+        <EventSourceSupport>false</EventSourceSupport>
+        <MetricsSupport>false</MetricsSupport>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <HotReloadEnabled>false</HotReloadEnabled>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+        <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+      </PropertyGroup>
+
+      <ItemGroup>
+        <PackageReference Include="NativePluginKit" Version="2.0.0" />
+        <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
+      </ItemGroup>
+
+    </Project>
 ```
 
 ---
@@ -51,7 +83,8 @@ public partial class HelloWorldPlugin : Plugin
     public override string Name        => "HelloWorldPlugin";
     public override string Description => "A simple hello world plugin.";
     public override string Author      => "Your Name";
-    public override Version RequiredApiVersion => new(1, 0, 0);
+    public override Version RequiredApiVersion => new(2, 0, 0);
+    public override Version Version => new(1, 0, 0);
 
     protected override void OnStart()
     {
@@ -75,13 +108,6 @@ Log.PrintLog("Something happened.");
 Log.PrintWarning("A warning.");
 Log.PrintError("An error.");
 Log.Debug("Debug information.");
-```
-
-### Scene switching
-
-```csharp
-NativePluginKit.Features.FMOD.Transition.TransitionToScene(
-    "res://scenes/menu.tscn", fadeOut: true);
 ```
 
 ### Enumerating cards
@@ -167,10 +193,9 @@ Hello, World!
 
 ---
 
-## 6. Best Practices
+## 6. Notes
 
-- **Never throw from `OnStart` / `OnStop`** — exceptions cannot cross the ABI boundary safely.
-- **Keep the plugin self-contained** — only depend on `NativePluginKit` and the BCL.
-- **Match the API version** — declare `RequiredApiVersion`.
-- **Use `Log.PrintLog`** — `Console.WriteLine` writes to the process stdout, which may not be visible in the client console.
-- **Free all unmanaged resources in `OnStop`** — including event subscriptions via `EventBus.Off<T>`.
+- Do not throw exceptions from `OnStart` / `OnStop`; they cannot cross the ABI boundary
+- Keep plugins self-contained, depending only on `NativePluginKit` and the BCL
+- Do not use `Console.WriteLine`; the Godot editor cannot see the log
+- Free all unmanaged resources in `OnStop`, including unsubscribing from events via `EventBus.Off<T>`

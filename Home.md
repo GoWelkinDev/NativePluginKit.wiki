@@ -10,7 +10,7 @@ Official **NativeAOT-compatible** client-side plugin system for the *Unknown: Si
 
 ## Overview
 
-NativePluginKit provides a lightweight plugin infrastructure that lets third-party developers extend the game client at runtime. Plugins are compiled as native shared libraries (`.dll` on Windows, `.so` on Linux, `.dylib` on macOS) using **.NET NativeAOT**, and are dynamically loaded by the host via `LoadLibrary` / `dlopen`.
+NativePluginKit provides lightweight plugin infrastructure that lets third-party developers extend the game client at runtime. Plugins are compiled as native shared libraries with **.NET NativeAOT** and loaded dynamically by the host.
 
 The kit consists of three layers:
 
@@ -22,9 +22,7 @@ The kit consists of three layers:
 
 | Page | Description |
 | --- | --- |
-| [Installation](Installation) | Add NativePluginKit to a project |
 | [Plugin Development Tutorial](Plugin-Development-Tutorial) | Write your first plugin |
-| [API Reference](API-Reference) | Full API documentation |
 
 ## License
 

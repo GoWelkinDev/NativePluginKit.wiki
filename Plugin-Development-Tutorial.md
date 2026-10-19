@@ -7,63 +7,66 @@ This tutorial walks you through creating a minimal plugin for *Unknown: Site-0* 
 ## 1. Create the Project
 
 ```bash
-dotnet new classlib -n HelloWorldPlugin -f net8.0
+dotnet new classlib -n HelloWorldPlugin -f net9.0
 cd HelloWorldPlugin
 ```
 
 Edit `HelloWorldPlugin.csproj`:
 
 ```xml
-    <Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-      <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
 
-        <PublishAot>true</PublishAot>
-        <PublishRelease>true</PublishRelease>
-        <PublishTrimmed>true</PublishTrimmed>
-        <TrimMode>full</TrimMode>
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <PublishRelease>true</PublishRelease>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <NativeLib>Shared</NativeLib>
+    <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
+    <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+  </PropertyGroup>
 
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
 
-        <NativeLib>Shared</NativeLib>
-        <IlcExportUnmanagedEntrypoints>true</IlcExportUnmanagedEntrypoints>
-        <IlcOptimizationPreference>Size</IlcOptimizationPreference>
-        <InvariantGlobalization>true</InvariantGlobalization>
-        <IsPackable>false</IsPackable>
-      </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <ControlFlowGuard>Guard</ControlFlowGuard>
+    <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
+    <IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
+    <IlcScanReflection>false</IlcScanReflection>
+    <IlcDisableReflection>true</IlcDisableReflection>
+    <IlcTrimMetadata>true</IlcTrimMetadata>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <StripSymbols>true</StripSymbols>
+    <StackTraceSupport>true</StackTraceSupport>
+    <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <HotReloadEnabled>false</HotReloadEnabled>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+  </PropertyGroup>
 
-      <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-        <ControlFlowGuard>Guard</ControlFlowGuard>
-        <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
-        <IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
-        <IlcScanReflection>false</IlcScanReflection>
-        <IlcDisableReflection>true</IlcDisableReflection>
-        <IlcTrimMetadata>true</IlcTrimMetadata>
-        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
-        <DebuggerSupport>false</DebuggerSupport>
-        <DebugSymbols>false</DebugSymbols>
-        <DebugType>none</DebugType>
-        <StripSymbols>true</StripSymbols>
-        <StackTraceSupport>false</StackTraceSupport>
-        <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
-        <EventSourceSupport>false</EventSourceSupport>
-        <MetricsSupport>false</MetricsSupport>
-        <UseSystemResourceKeys>true</UseSystemResourceKeys>
-        <HotReloadEnabled>false</HotReloadEnabled>
-        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
-        <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
-        <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
-      </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NativePluginKit" Version="3.0.0" />
+    <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
+  </ItemGroup>
 
-      <ItemGroup>
-        <PackageReference Include="NativePluginKit" Version="2.0.0" />
-        <UnmanagedEntryPointsAssembly Include="NativePluginKit" />
-      </ItemGroup>
-
-    </Project>
+</Project>
 ```
 
 ---
@@ -73,18 +76,19 @@ Edit `HelloWorldPlugin.csproj`:
 Create `HelloWorldPlugin.cs`:
 
 ```csharp
-using NativePluginKit.Features.Logger;
+using NativePluginKit.Features.Logging;
 using NativePluginKit.Loader.Plugins;
+using NativePluginKit.Loader.Plugins.Metadata;
 
 namespace HelloWorldPlugin;
 
-public partial class HelloWorldPlugin : Plugin
+public partial class HelloWorldPlugin : Plugin, IPluginMetadata
 {
-    public override string Name        => "HelloWorldPlugin";
-    public override string Description => "A simple hello world plugin.";
-    public override string Author      => "Your Name";
-    public override Version RequiredApiVersion => new(2, 0, 0);
-    public override Version Version => new(1, 0, 0);
+    public static string Name        => "HelloWorldPlugin";
+    public static string Description => "A simple hello world plugin.";
+    public static string Author      => "Your Name";
+    public static Version Version    => new(1, 0, 0);
+    public static Version RequiredApiVersion => new(3, 0, 0);
 
     protected override void OnStart()
     {
@@ -95,7 +99,7 @@ public partial class HelloWorldPlugin : Plugin
 }
 ```
 
-> **Note** — The class must be declared `partial`. A source generator emits the required `OnInit`, `OnStop` export, and `[ModuleInitializer]` bootstrap for you.
+> **Note** — The class must be declared `partial` and implement `IPluginMetadata`. Metadata properties are **static** because they are read before any plugin instance exists. A source generator emits the required `GetPluginInfo`, `OnInit`, and `OnStop` exports for you.
 
 ---
 
@@ -109,6 +113,8 @@ Log.PrintWarning("A warning.");
 Log.PrintError("An error.");
 Log.Debug("Debug information.");
 ```
+
+When called from a plugin, output is automatically prefixed with the plugin name, e.g. `[HelloWorldPlugin] Something happened.`
 
 ### Enumerating cards
 
@@ -141,7 +147,7 @@ foreach (EntityId id in Entity.GetAllEntityIds())
 using NativePluginKit.Events;
 using NativePluginKit.Features.Events;
 
-EventBus.On<EntityDamagedEvent>(EventType.EntityDamaged, OnEntityDamaged);
+EventBus.On<EntityDamagedEvent>((int)EventType.EntityDamaged, OnEntityDamaged);
 
 private void OnEntityDamaged(EntityDamagedEvent e)
 {
@@ -151,6 +157,11 @@ private void OnEntityDamaged(EntityDamagedEvent e)
 ```
 
 ### Accessing the Raw API Table
+
+> [!WARNING]
+> `PluginContext.CurrentApi` is available but discouraged.
+>
+> The wrapper classes (`Card`, `Entity`, `Log`, etc.) already encapsulate every supported operation, including argument marshaling, signature caching, and `try/catch` protection at the ABI boundary. Bypassing them means handling all of that yourself.
 
 ```csharp
 HostApiTable api = Api;
@@ -164,7 +175,7 @@ HostApiTable api = Api;
 dotnet publish -c Release -r win-x64
 ```
 
-Copy `bin/Release/net8.0/win-x64/publish/HelloWorldPlugin.dll` into the host's `<GameRoot>/plugins/` directory:
+Copy `bin/Release/net9.0/win-x64/publish/HelloWorldPlugin.dll` into the host's `<GameRoot>/plugins/` directory:
 
 ```
 <GameRoot>/
@@ -186,10 +197,10 @@ Hello, World!
 
 | Stage | Method | Description |
 | --- | --- | --- |
-| Load | `__GeneratedModuleInit` | `[ModuleInitializer]` — registers metadata before `OnInit` |
-| Load | `__GeneratedOnInit` | Exported as `OnInit` — creates the instance and injects `Api` |
-| Start | `OnStart()` | Business initialization |
-| Stop | `OnStop()` | Release resources; host then frees the instance |
+| Load | `GetPluginInfo` | Exported entry point. Lazily builds and caches `PluginInfo` on first call. |
+| Load | `OnInit` | Exported entry point. Creates the instance, injects `HostApiTable`, calls `OnStart`, and registers `[MethodExport]` methods. |
+| Start | `OnStart()` | Business initialization. |
+| Stop | `OnStop` | Exported entry point. Invokes the plugin instance's `OnStop()` method, then frees the cached `PluginInfo`. |
 
 ---
 
@@ -199,3 +210,10 @@ Hello, World!
 - Keep plugins self-contained, depending only on `NativePluginKit` and the BCL
 - Do not use `Console.WriteLine`; the Godot editor cannot see the log
 - Free all unmanaged resources in `OnStop`, including unsubscribing from events via `EventBus.Off<T>`
+
+## 6. Notes
+
+- Do not throw exceptions from `OnStart` / `OnStop`; they cannot cross the ABI boundary and will be swallowed by the generated stub, returning default values to the caller
+- Do not use `Console.WriteLine`; the host cannot see it
+- Release all unmanaged resources in `OnStop`, including unsubscribing from events via `EventBus.Off<T>`
+- Each assembly may contain only one class inheriting from `Plugin`; the source generator emits entry points per class, and multiple classes in the same assembly would produce duplicate symbol exports
